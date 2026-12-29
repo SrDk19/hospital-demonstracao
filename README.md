@@ -2,7 +2,7 @@
 
 Demonstração interativa de um sistema para hospital público, com acesso separado para **recepção, enfermagem, médicos, pacientes e administração**.
 
-> **O projeto completo é privado.** O back-end em Java, o banco de dados e as regras de segurança ficam em um repositório fechado. Aqui está só a demonstração, com pacientes e profissionais fictícios.
+> **O projeto completo é privado.** O back-end em Java, o banco de dados e as regras de segurança ficam em um repositório fechado. Aqui estão só a demonstração e o código dela, com pacientes e profissionais fictícios.
 
 ![Tela inicial, com a escolha do perfil](imagens/inicio.png)
 
@@ -38,6 +38,24 @@ cd hospital-demonstracao
 Depois, abra `hospital.html` no navegador e escolha um perfil. Para trocar, use o campo **Ver como**, no topo.
 
 Para ver a fila ao vivo, abra o arquivo em duas janelas, lado a lado, com um perfil em cada.
+
+## Código
+
+- `src/`: as telas, em React
+- `demo/`: o servidor simulado, os dados fictícios e o script que junta tudo em um HTML
+
+Para mudar algo e gerar o arquivo de novo, use Node 22.18 ou mais recente:
+
+```bash
+npm install
+npm run build
+```
+
+## Testes
+
+```bash
+npm test
+```
 
 ## Tecnologias
 

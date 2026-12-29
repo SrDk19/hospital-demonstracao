@@ -1,0 +1,23 @@
+{
+  "name": "hospital-demonstracao",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node demo/build.ts",
+    "test": "node --test \"src/**/*.test.ts\" \"demo/**/*.test.ts\"",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "qrcode.react": "^4.2.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "terser": "^5.0.0",
+    "typescript": "^5.9.3"
+  }
+}
