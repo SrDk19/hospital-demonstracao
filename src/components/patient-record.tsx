@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { changePatientEmail, getPatient, issuePatientAccess, messageOf, registerArrival, updatePatient } from "@/lib/api";
+import { changePatientEmail, getPatient, issuePatientAccess, messageOf, registerArrival, revokePatientAccess, updatePatient } from "@/lib/api";
 import { formatAge, formatDay } from "@/lib/format";
 import type { Patient, Visit } from "@/lib/types";
 import { AsyncForm, Field, text } from "./fields";
@@ -14,6 +14,7 @@ export function PatientRecord({ id }: { id: string }) {
   const [visit, setVisit] = useState<Visit | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [revoked, setRevoked] = useState(false);
 
   useEffect(() => {
     let current = true;
@@ -39,7 +40,16 @@ export function PatientRecord({ id }: { id: string }) {
   // Não recarrega o cadastro, para não descartar uma edição ainda não salva.
   function linkSent(email: string) {
     setSentTo(email);
+    setRevoked(false);
     setPatient((current) => current && { ...current, email });
+  }
+
+  async function revoke() {
+    if (!window.confirm(`Encerrar o acesso de ${patient!.email}? A pessoa sai na hora e não entra mais. Depois, envie um link novo ao paciente.`)) return;
+    await revokePatientAccess(id);
+    setSentTo(null);
+    setRevoked(true);
+    setPatient((current) => current && { ...current, email: null, accessActivated: false });
   }
 
   if (visit) return <Ticket visit={visit} />;
@@ -74,7 +84,8 @@ export function PatientRecord({ id }: { id: string }) {
 
           <section aria-labelledby="access">
             <h2 id="access">Acesso do paciente</h2>
-            <div role="status">{sentTo && <p className="notice">Link enviado para <strong className="break">{sentTo}</strong>. Vale por 48 horas.</p>}</div>
+            <div role="status">{sentTo && <p className="notice">Link enviado para <strong className="break">{sentTo}</strong>. Vale por 48 horas.</p>}
+              {revoked && <p className="notice">Acesso encerrado.</p>}</div>
             {!patient.email ? (
               <AsyncForm key="create" submit="Enviar link de acesso" busy="Enviando…" action={async (data) => {
                 const email = text(data, "email").trim().toLowerCase();
@@ -108,6 +119,12 @@ export function PatientRecord({ id }: { id: string }) {
                     </AsyncForm>
                   </details>
                 )}
+                <details>
+                  <summary>Encerrar este acesso</summary>
+                  <AsyncForm submit="Encerrar acesso" busy="Encerrando…" action={revoke}>
+                    <p className="hint">Use se o e-mail for de outra pessoa ou se o paciente não consegue mais usá-lo. O histórico médico não muda.</p>
+                  </AsyncForm>
+                </details>
               </>
             )}
           </section>

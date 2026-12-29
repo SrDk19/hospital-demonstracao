@@ -142,3 +142,14 @@ test("a visão geral traz só totais", () => {
   assert.deepEqual(overview.doctors.map((item) => item.patients), [1, 1]);
   db().patients.forEach((patient) => assert.ok(!JSON.stringify(overview).includes(patient.fullName)));
 });
+
+test("encerrar o acesso errado tira a pessoa, e a conta nova recomeça bloqueada", () => {
+  const { call, db } = open();
+  assert.equal(call("livia", "/patient/accesses").status, 403);
+  const carlos = db().patients.find((item) => item.fullName.startsWith("Carlos"))!.id;
+  assert.equal(call("recepcao", `/reception/patients/${carlos}/access/revoke`, {}).status, 204);
+  assert.equal(call("carlos", "/patient/current").status, 401);
+  assert.equal(call("recepcao", `/reception/patients/${carlos}/access`, { email: "novo@hospital.test" }).status, 204);
+  call("ninguem", "/auth/activate", { token: db().mails.at(-1)!.token, password: "frase de teste longa" });
+  assert.equal(call<{ unlocked: boolean }>("novo", "/patient/visits").body.unlocked, false);
+});

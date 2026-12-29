@@ -28,7 +28,7 @@ export function PortalConfirmation({ area, visitId, email, reload }: Props) {
     <div className="notice issued">
       <div>
         <p>Pergunte ao paciente qual é o e-mail de acesso. É <strong className="break">{email}</strong>?</p>
-        <p className="hint">Só confirme com a pessoa presente: isso libera diagnósticos e receitas nessa conta. Se não for, avise a administração.</p>
+        <p className="hint">Só confirme com a pessoa presente: isso libera diagnósticos e receitas nessa conta. Se não for, peça à recepção para encerrar esse acesso.</p>
         <div role="alert">{error && <p>{error}</p>}</div>
       </div>
       <button className="button button-quiet" disabled={busy} onClick={confirm}>{busy ? "Confirmando…" : "Sim, confirmar"}</button>

@@ -41,7 +41,7 @@ function Current({ visit, now }: { visit: CurrentVisit; now: Date }) {
         </p>
       )}
       {visit.status === "IN_TRIAGE" && <p>Vá para a triagem, sala {visit.room}.</p>}
-      {visit.status === "IN_CARE" && <p>Com {visit.doctorName}, consultório, sala {visit.room}.</p>}
+      {visit.status === "IN_CARE" && <p>{visit.doctorName && `Com ${visit.doctorName}. `}Consultório, sala {visit.room}.</p>}
       {visit.risk && <p><RiskBadge risk={visit.risk} /> {riskLabels[visit.risk].meaning}</p>}
       {visit.peopleAhead !== null && <p className="hint">Casos mais graves passam na frente, então a posição pode mudar. Se piorar, avise a recepção.</p>}
     </div>

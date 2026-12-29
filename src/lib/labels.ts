@@ -73,6 +73,7 @@ export const actionLabels: Record<string, string> = {
   PATIENT_UPDATED: "Alterou um cadastro de paciente",
   PATIENT_ACCESS_ISSUED: "Enviou o link de acesso ao paciente",
   PATIENT_ACCESS_ACTIVATED: "Ativou o próprio acesso",
+  PATIENT_ACCESS_REVOKED: "Encerrou o acesso de um paciente",
   PORTAL_CONFIRMED: "Confirmou o e-mail com o paciente",
   PATIENT_EMAIL_CHANGED: "Corrigiu o e-mail de um paciente",
   PATIENT_VIEWED: "Abriu um cadastro de paciente",

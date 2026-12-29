@@ -91,6 +91,7 @@ export const updatePatient = (id: string, patient: PatientInput) =>
 export const issuePatientAccess = (id: string, email?: string) => request<void>(`/reception/patients/${id}/access`, { email });
 export const changePatientEmail = (id: string, email: string) =>
   request<void>(`/reception/patients/${id}/access/email`, { email });
+export const revokePatientAccess = (id: string) => request<void>(`/reception/patients/${id}/access/revoke`, {});
 export const registerArrival = (id: string, arrival: { pregnant: boolean; emergency: boolean }) =>
   request<Visit>(`/reception/patients/${id}/arrival`, arrival);
 export const listVisits = () => request<Visit[]>("/reception/visits");

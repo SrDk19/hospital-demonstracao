@@ -149,6 +149,7 @@ class Request {
       checkPassword(String(body.newPassword));
       if (body.newPassword === body.currentPassword) throw new Failure(400, "A nova senha precisa ser diferente da atual.");
       account.mustChangePassword = false;
+      this.db.mails.forEach((mail) => { if (mail.accountId === account.id) mail.open = false; });
       this.audit("PASSWORD_CHANGED", account.id, account.id);
       return this.session.stage === "COMPLETE" ? this.describe(account) : this.advance(account, false);
     }
@@ -323,6 +324,7 @@ class Request {
     const patient = this.db.patients.find((item) => item.id === id);
     if (!patient) throw new Failure(404, "Paciente não encontrado.");
     if (action === "arrival") return this.arrival(patient, body!.pregnant === true, body!.emergency === true);
+    if (action === "access" && detail === "revoke") return this.revokeAccess(patient);
     if (action === "access") return detail ? this.changeEmail(patient, body!.email) : this.issueAccess(patient, body!.email);
     if (body) return this.updatePatient(patient, body);
     this.audit("PATIENT_VIEWED", id);
@@ -414,8 +416,17 @@ class Request {
     this.sendLink(account, "PATIENT_EMAIL_CHANGED");
   }
 
+  private revokeAccess(patient: PatientRow): undefined {
+    const account = this.accountOf(patient);
+    if (!account) throw new Failure(409, "Este paciente ainda não tem acesso.");
+    Object.assign(account, { active: false, removed: true });
+    this.db.mails.forEach((mail) => { if (mail.accountId === account.id) mail.open = false; });
+    Object.assign(patient, { accountId: null, portalConfirmed: false });
+    this.audit("PATIENT_ACCESS_REVOKED", patient.id);
+  }
+
   private sendLink(account: Account, action: string): void {
-    const sent = this.db.mails.filter((item) => item.accountId === account.id);
+    const sent = this.db.mails.filter((item) => item.accountId === account.id || item.to === account.email);
     if (sent.filter((item) => this.now - item.at < 24 * HOUR).length >= 5) throw new Failure(429, "Limite de envios de hoje atingido para este paciente.");
     sent.forEach((item) => { item.open = false; });
     this.db.mails.push({ id: newId(), accountId: account.id, to: account.email, token: newId().replaceAll("-", ""), at: this.now, open: true });
@@ -641,6 +652,7 @@ class Request {
     const patient = this.db.patients.find((item) => item.accountId === account.id)!;
     if (area === "visits") return { unlocked: patient.portalConfirmed, visits: patient.portalConfirmed ? this.pastVisits(patient.id) : [] };
     if (area === "accesses") {
+      if (!patient.portalConfirmed) throw new Failure(403, "Confirme o seu e-mail com a enfermagem ou com o médico, no próximo atendimento, para ver esta lista.");
       return this.db.audits.filter((item) => item.targetId === patient.id && visibleToPatient.includes(item.action)).sort((a, b) => b.at - a.at)
         .slice(0, 100).map((item): DataAccess => ({
           at: iso(item.at), action: item.action, actorRole: this.db.accounts.find((actor) => actor.id === item.actorId)!.role,
@@ -652,7 +664,7 @@ class Request {
     const current: CurrentVisit = {
       ticket: ticketOf(visit), status: visit.status as VisitStatus, risk: patient.portalConfirmed ? visit.risk : null,
       peopleAhead: order && this.open(visit.status as VisitStatus).sort(order).indexOf(visit),
-      doctorName: visit.doctorId && this.nameOf(visit.doctorId), room: visit.status === "IN_CARE" ? visit.room : visit.triageRoom,
+      doctorName: patient.portalConfirmed && visit.doctorId ? this.nameOf(visit.doctorId) : null, room: visit.status === "IN_CARE" ? visit.room : visit.triageRoom,
       arrivedAt: iso(visit.arrivedAt),
     };
     return current;
