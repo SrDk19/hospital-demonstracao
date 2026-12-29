@@ -204,3 +204,19 @@ aside details { padding-top: 0.5rem; border-top: 1px solid var(--rule); }
 .ticket-title strong { display: block; font-size: 4rem; line-height: 1; font-variant-numeric: tabular-nums; }
 .past-item { margin-top: 0.625rem; }
 td .link { min-height: 0; text-align: left; }
+
+/* Administração */
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); border: 1px solid var(--rule); border-top: 6px solid var(--guide); border-radius: var(--radius); background: var(--surface); }
+.figures > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 1rem; }
+.figures dt { color: var(--muted); font-size: 0.9375rem; }
+.figures dd { font-size: 2.5rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.figures [data-late] :is(dt, dd) { color: var(--danger); }
+.halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 2rem 3rem; align-items: start; }
+.count { font-size: 1.5rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.filters { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.filters button { min-height: 2.75rem; padding: 0 0.875rem; border: 1px solid var(--control); border-radius: var(--radius); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; }
+.filters button[aria-pressed="true"] { border-color: var(--guide); background: var(--guide-soft); color: var(--guide-strong); font-weight: 700; }
+.manage { display: grid; gap: 1.25rem; padding-bottom: 0.5rem; }
+.manage form { max-width: 27rem; }
+.button-danger { background: var(--surface); border: 1px solid var(--danger); color: var(--danger); }
+.button-danger:hover:not(:disabled) { background: var(--danger-soft); }

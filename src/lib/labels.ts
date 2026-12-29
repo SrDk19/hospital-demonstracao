@@ -1,4 +1,4 @@
-import type { EntryKind, Outcome, Priority, Risk, Role, VisitStatus } from "./types";
+import type { EntryKind, Outcome, Priority, Risk, Role, StaffRole, VisitStatus } from "./types";
 
 export const roleLabels: Record<Role, string> = {
   ADMIN: "Administração",
@@ -6,6 +6,14 @@ export const roleLabels: Record<Role, string> = {
   NURSE: "Enfermagem",
   DOCTOR: "Médico",
   PATIENT: "Paciente",
+};
+
+/** Nome de cada grupo da equipe. */
+export const teamLabels: Record<StaffRole, string> = {
+  DOCTOR: "Médicos",
+  NURSE: "Enfermagem",
+  RECEPTION: "Recepção",
+  ADMIN: "Administração",
 };
 
 export const priorityLabels: Record<Priority, string | null> = {
@@ -55,6 +63,9 @@ export const actionLabels: Record<string, string> = {
   PASSWORD_CHANGED: "Trocou a senha",
   TOTP_ENROLLED: "Configurou o segundo fator",
   STAFF_CREATED: "Criou uma conta",
+  STAFF_UPDATED: "Alterou uma conta",
+  STAFF_ROLE_CHANGED: "Mudou o perfil de uma conta",
+  STAFF_REMOVED: "Removeu uma pessoa da equipe",
   STAFF_ACTIVATED: "Reativou uma conta",
   STAFF_DEACTIVATED: "Desativou uma conta",
   ACCESS_RESET: "Redefiniu um acesso",

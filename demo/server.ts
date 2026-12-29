@@ -1,5 +1,5 @@
 import type {
-  AuditEntry, CareVisit, CurrentVisit, DataAccess, DoctorAlert, EntryInput, EntryKind, LoginStage, MedicalQueue, NursingQueue, Outcome, PanelCall,
+  AdminOverview, AuditEntry, CareVisit, CurrentVisit, DataAccess, DoctorAlert, EntryInput, EntryKind, LoginStage, MedicalQueue, NursingQueue, Outcome, PanelCall,
   PastVisit, Patient, PatientInput, PatientSummary, Priority, QueueItem, Risk, Role, Session, StaffMember, StaffRole, TimelineItem,
   TriageVisit, Visit, VisitStatus, Vitals,
 } from "../src/lib/types";
@@ -10,6 +10,8 @@ export type Account = {
   id: string; name: string; email: string; role: Role; active: boolean;
   /** Falta criar a própria senha ou, na equipe, configurar o segundo fator. */
   mustChangePassword: boolean; hasTotp: boolean;
+  /** Saiu da equipe: some da lista, mas o histórico mantém o nome. */
+  removed?: boolean;
 };
 export type PatientRow = PatientInput & { id: string; accountId: string | null; portalConfirmed: boolean };
 export type VisitRow = {
@@ -187,8 +189,9 @@ class Request {
 
   private admin(actor: Account, [area, id, action]: string[], body: Body | undefined, query: URLSearchParams): unknown {
     if (area === "audit") return this.auditPage(query);
+    if (area === "overview") return this.overview();
     if (!id && !body) {
-      return this.db.accounts.filter((item) => item.role !== "PATIENT").sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+      return this.db.accounts.filter((item) => item.role !== "PATIENT" && !item.removed).sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
         .map((item): StaffMember => ({
           id: item.id, fullName: item.name, email: item.email, role: item.role as StaffRole, active: item.active,
           pendingFirstAccess: item.mustChangePassword,
@@ -200,14 +203,21 @@ class Request {
       this.audit("STAFF_CREATED", account.id);
       return { id: account.id, temporaryPassword };
     }
-    const account = this.db.accounts.find((item) => item.id === id && item.role !== "PATIENT");
+    const account = this.db.accounts.find((item) => item.id === id && item.role !== "PATIENT" && !item.removed);
     if (!account) throw new Failure(404, "Conta não encontrada.");
+    if (!action) return this.updateStaff(actor, account, body!);
     if (action === "activate") {
       account.active = true;
       this.audit("STAFF_ACTIVATED", id);
       return undefined;
     }
     if (id === actor.id) throw new Failure(409, "Peça a outro administrador para alterar o seu acesso.");
+    if (action === "remove") {
+      this.requireNoPatients(account);
+      Object.assign(account, { active: false, removed: true, hasTotp: false });
+      this.audit("STAFF_REMOVED", id);
+      return undefined;
+    }
     if (action === "deactivate") {
       account.active = false;
       this.audit("STAFF_DEACTIVATED", id);
@@ -217,6 +227,52 @@ class Request {
     account.hasTotp = false;
     this.audit("ACCESS_RESET", id);
     return { id, temporaryPassword };
+  }
+
+  private updateStaff(actor: Account, account: Account, body: Body): undefined {
+    const name = required(body.fullName, "Informe o nome.");
+    const role = body.role as Role;
+    if (role === "PATIENT") throw new Failure(400, "Pacientes são cadastrados pela recepção.");
+    if (account.role !== body.previousRole || account.name !== body.previousName || account.email !== body.previousEmail) {
+      throw new Failure(409, "Outra pessoa alterou esta conta. Recarregue a página.");
+    }
+    const email = this.freeEmail(body.email, account.id);
+    const [renamed, newEmail, newRole] = [name !== account.name, email !== account.email, role !== account.role];
+    if (account.id === actor.id && (newEmail || newRole)) throw new Failure(409, "Peça a outro administrador para alterar o seu acesso.");
+    if (newRole) this.requireNoPatients(account);
+    Object.assign(account, { name, email, role });
+    if (renamed || newEmail) this.audit("STAFF_UPDATED", account.id);
+    if (newRole) this.audit("STAFF_ROLE_CHANGED", account.id);
+  }
+
+  private patientsWith = (doctor: Account) => this.open("IN_CARE").filter((visit) => visit.doctorId === doctor.id).length;
+
+  private requireNoPatients(account: Account): void {
+    const patients = this.patientsWith(account);
+    if (patients === 0) return;
+    throw new Failure(409, `Este médico tem ${patients === 1 ? "1 paciente" : `${patients} pacientes`} em atendimento. Antes, outro médico precisa assumir.`);
+  }
+
+  /** Só totais, sem nada que identifique um paciente. */
+  private overview(): AdminOverview {
+    const staff = this.db.accounts.filter((item) => item.role !== "PATIENT" && !item.removed);
+    const roles: StaffRole[] = ["ADMIN", "RECEPTION", "NURSE", "DOCTOR"];
+    return {
+      staff: roles.map((role) => {
+        const group = staff.filter((item) => item.role === role);
+        return {
+          role, active: group.filter((item) => item.active && !item.mustChangePassword).length,
+          pending: group.filter((item) => item.active && item.mustChangePassword).length, inactive: group.filter((item) => !item.active).length,
+        };
+      }),
+      queue: {
+        waitingTriage: this.open("WAITING_TRIAGE").length, inTriage: this.open("IN_TRIAGE").length, waitingDoctor: this.open("WAITING_DOCTOR").length,
+        inCare: this.open("IN_CARE").length, overdue: this.open().filter((visit) => this.overdue(visit)).length,
+      },
+      doctors: staff.filter((item) => item.role === "DOCTOR" && (item.active || this.patientsWith(item) > 0))
+        .sort((a, b) => a.name.localeCompare(b.name, "pt-BR"))
+        .map((item) => ({ id: item.id, name: item.name, active: item.active, patients: this.patientsWith(item) })),
+    };
   }
 
   /** O nome do paciente nunca chega à administração. */
@@ -375,7 +431,7 @@ class Request {
   private freeEmail(value: unknown, owner: string | null): string {
     const email = String(value ?? "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+$/.test(email)) throw new Failure(400, "E-mail inválido.");
-    if (this.db.accounts.some((item) => item.email === email && item.id !== owner)) throw new Failure(409, "Já existe uma conta com este e-mail.");
+    if (this.db.accounts.some((item) => item.email === email && item.id !== owner && !item.removed)) throw new Failure(409, "Já existe uma conta com este e-mail.");
     return email;
   }
 

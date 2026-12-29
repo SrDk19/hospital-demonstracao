@@ -46,7 +46,7 @@ export function PanelShell({ children }: { children: ReactNode }) {
 
   const links = [
     ...(user.role === "ADMIN"
-      ? [{ href: "/painel", label: "Equipe" }, { href: "/painel/auditoria", label: "Auditoria" }]
+      ? [{ href: "/painel", label: "Visão geral" }, { href: "/painel/equipe", label: "Equipe" }, { href: "/painel/auditoria", label: "Auditoria" }]
       : user.role === "RECEPTION"
         ? [{ href: "/painel", label: "Recepção" }, { href: "/painel/pacientes/novo", label: "Novo paciente" }]
         : user.role === "PATIENT"

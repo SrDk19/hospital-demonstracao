@@ -12,6 +12,7 @@ import { LoginFlow } from "../src/components/login-flow";
 import { PanelShell } from "../src/components/panel-shell";
 import { PatientRecord } from "../src/components/patient-record";
 import { RoleGate } from "../src/components/role-gate";
+import { StaffPanel } from "../src/components/staff-panel";
 import { TriageRecord } from "../src/components/triage-record";
 import { roleLabels } from "../src/lib/labels";
 import { currentProfile, demoVersion, enterAs, installBackend, listMails, listProfiles, restart, watchDemo, type Profile } from "./backend";
@@ -23,7 +24,7 @@ const purposes: Record<string, string> = {
   RECEPTION: "Cadastra o paciente e entrega a senha",
   NURSE: "Chama para a triagem e classifica o risco",
   DOCTOR: "Atende por ordem de gravidade",
-  ADMIN: "Cuida das contas e da auditoria",
+  ADMIN: "Cuida da equipe e vê o movimento do plantão",
   PATIENT: "Acompanha a fila e consulta receitas",
 };
 
@@ -114,6 +115,7 @@ function panelPage(path: string): ReactNode {
     case undefined: return <PanelPage />;
     case "senha": return <PasswordPage />;
     case "acessos": return <RoleGate role="PATIENT"><AccessLog /></RoleGate>;
+    case "equipe": return <RoleGate role="ADMIN"><StaffPanel /></RoleGate>;
     case "auditoria": return <RoleGate role="ADMIN"><AuditPanel /></RoleGate>;
     case "pacientes": return id === "novo" ? <NewPatientPage /> : <RoleGate role="RECEPTION"><PatientRecord key={id} id={id!} /></RoleGate>;
     case "triagem": return <RoleGate role="NURSE"><TriageRecord key={id} id={id!} /></RoleGate>;

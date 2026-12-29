@@ -19,10 +19,12 @@ Demonstração interativa de um sistema para hospital público, com acesso separ
 - Prontuário com linha do tempo, prescrições e medicação aplicada
 - Área do paciente com posição na fila, receitas e quem abriu os seus dados
 - Painel público de chamadas, com voz, que mostra só senha, destino e sala
-- Contas da equipe e auditoria, sem nomes de pacientes
+- Painel do administrador: movimento do plantão, equipe (adicionar, modificar e remover) e auditoria, sem nomes de pacientes
 - Um único arquivo HTML, que funciona sem internet
 
 ![Área do médico](imagens/medico.png)
+
+![Painel do administrador](imagens/equipe.png)
 
 ![Painel de chamadas](imagens/chamadas.png)
 

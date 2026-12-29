@@ -15,6 +15,13 @@ export type StaffMember = {
   pendingFirstAccess: boolean;
 };
 
+export type StaffInput = { fullName: string; email: string; role: StaffRole };
+export type AdminOverview = {
+  staff: { role: StaffRole; active: number; pending: number; inactive: number }[];
+  queue: { waitingTriage: number; inTriage: number; waitingDoctor: number; inCare: number; overdue: number };
+  doctors: { id: string; name: string; active: boolean; patients: number }[];
+};
+
 export type IssuedAccess = { id: string; temporaryPassword: string };
 
 export type AuditEntry = {

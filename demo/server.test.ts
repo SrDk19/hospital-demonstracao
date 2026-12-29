@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { CareVisit, CurrentVisit, MedicalQueue, NursingQueue, Patient, Visit } from "../src/lib/types";
+import type { AdminOverview, CareVisit, CurrentVisit, MedicalQueue, NursingQueue, Patient, StaffMember, Visit } from "../src/lib/types";
 import { createSeed, emailOf } from "./seed.ts";
 import { handle, type Db } from "./server.ts";
 
@@ -109,4 +109,36 @@ test("só a versão atual de uma prescrição pode ser aplicada", () => {
   const path = (area: string) => `/${area}/visits/${prescription.visitId}/entries`;
   assert.equal(call("helena", path("medical"), { kind: "PRESCRIPTION", content: "Meia dose", correctsId: prescription.id, prescriptionId: null }).status, 200);
   assert.equal(call("enfermagem", path("nursing"), { kind: "MEDICATION_GIVEN", content: "ok", correctsId: null, prescriptionId: prescription.id }).status, 409);
+});
+
+test("a administração modifica e remove, mas não quem está com paciente nem a si mesma", () => {
+  const { call, db } = open();
+  const staff = () => call<StaffMember[]>("administracao", "/admin/staff").body;
+  const find = (name: string) => staff().find((item) => item.fullName.includes(name))!;
+  const update = (member: StaffMember, change: Partial<StaffMember>) => call("administracao", `/admin/staff/${member.id}`,
+    { fullName: member.fullName, email: member.email, role: member.role, previousName: member.fullName, previousEmail: member.email, previousRole: member.role, ...change }).status;
+
+  const [paula, helena, marina] = [find("Paula"), find("Helena"), find("Marina")];
+  assert.equal(update(paula, { fullName: "Paula Nova", role: "RECEPTION" }), 204);
+  assert.equal(find("Paula Nova").role, "RECEPTION");
+  assert.equal(update(paula, { role: "ADMIN" }), 409, "formulário antigo");
+  assert.equal(update(helena, { role: "NURSE" }), 409);
+  assert.equal(call("administracao", `/admin/staff/${helena.id}/remove`, {}).status, 409);
+  assert.equal(update(marina, { role: "NURSE" }), 409);
+  assert.equal(call("administracao", `/admin/staff/${marina.id}/remove`, {}).status, 409);
+
+  assert.equal(call("administracao", `/admin/staff/${paula.id}/remove`, {}).status, 204);
+  assert.ok(!staff().some((item) => item.id === paula.id));
+  assert.equal(call("ninguem", "/auth/login", { email: paula.email, password: "x" }).status, 400);
+  const sergio = db().visits.find((item) => item.risk === "GREEN" && item.status === "WAITING_DOCTOR")!.id;
+  call("otavio", `/medical/visits/${sergio}/claim`, { room: 1 });
+  assert.ok(call<CareVisit>("otavio", `/medical/visits/${sergio}`).body.timeline.some((item) => item.author === "Paula Nova"));
+});
+
+test("a visão geral traz só totais", () => {
+  const { call, db } = open();
+  const overview = call<AdminOverview>("administracao", "/admin/overview").body;
+  assert.deepEqual(overview.queue, { waitingTriage: 3, inTriage: 0, waitingDoctor: 3, inCare: 2, overdue: 1 });
+  assert.deepEqual(overview.doctors.map((item) => item.patients), [1, 1]);
+  db().patients.forEach((patient) => assert.ok(!JSON.stringify(overview).includes(patient.fullName)));
 });

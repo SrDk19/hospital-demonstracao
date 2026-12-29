@@ -1,3 +1,4 @@
+import { matchesStaff } from "./staff-filter.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readCookie } from "./csrf.ts";
@@ -31,4 +32,12 @@ test("formata data, CPF e espera", () => {
   assert.equal(formatWait("2026-12-29T11:59:30Z", now), "0 min");
   assert.equal(formatWait("2026-12-29T09:55:00Z", now), "2 h 05 min");
   assert.equal(formatWait("2026-12-29T12:00:05Z", now), "0 min");
+});
+
+test("busca na equipe ignora acentos e combina com o perfil", () => {
+  const member = { id: "1", fullName: "Dr. Otávio Lima", email: "otavio@hospital.test", role: "DOCTOR", active: true, pendingFirstAccess: false } as const;
+  assert.ok(matchesStaff(member, null, " OTAVIO "));
+  assert.ok(matchesStaff(member, "DOCTOR", "@hospital"));
+  assert.ok(!matchesStaff(member, "NURSE", ""));
+  assert.ok(!matchesStaff(member, null, "helena"));
 });

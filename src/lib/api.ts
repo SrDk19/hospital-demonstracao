@@ -1,7 +1,7 @@
 import { readCookie } from "./csrf";
 import type {
-  AuditFilter, AuditPage, CareVisit, Classification, CurrentVisit, DataAccess, DoctorAlert, EntryInput, IssuedAccess, MedicalQueue, NursingQueue, Outcome, PanelCall, PastVisit, Patient, PatientInput, PatientSummary,
-  Session, StaffMember, StaffRole, TriageVisit, Visit, VisitHistory,
+  AdminOverview, AuditFilter, AuditPage, CareVisit, Classification, CurrentVisit, DataAccess, DoctorAlert, EntryInput, IssuedAccess, MedicalQueue, NursingQueue, Outcome, PanelCall, PastVisit, Patient, PatientInput, PatientSummary,
+  Session, StaffInput, StaffMember, TriageVisit, Visit, VisitHistory,
 } from "./types";
 
 export class ApiError extends Error {
@@ -66,8 +66,13 @@ export const activateAccount = (token: string, password: string) => request<void
 export const verifyTotp = (code: string) => request<Session>("/auth/totp/verify", { code });
 
 export const listStaff = () => request<StaffMember[]>("/admin/staff");
-export const createStaff = (staff: { fullName: string; email: string; role: StaffRole }) =>
+export const createStaff = (staff: StaffInput) =>
   request<IssuedAccess>("/admin/staff", staff);
+/** Envia também o que estava na tela, para um formulário antigo não desfazer a mudança de outra pessoa. */
+export const updateStaff = (current: StaffMember, staff: StaffInput) =>
+  request<void>(`/admin/staff/${current.id}`, { ...staff, previousName: current.fullName, previousEmail: current.email, previousRole: current.role });
+export const removeStaff = (id: string) => request<void>(`/admin/staff/${id}/remove`, {});
+export const getAdminOverview = () => request<AdminOverview>("/admin/overview");
 export const setStaffActive = (id: string, active: boolean) =>
   request<void>(`/admin/staff/${id}/${active ? "activate" : "deactivate"}`, {});
 export const resetStaffAccess = (id: string) => request<IssuedAccess>(`/admin/staff/${id}/reset-access`, {});
